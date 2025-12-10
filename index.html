@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day Planner</title>
+  <style>
+    :root {
+      --surface: #f7f7f7;
+      --panel: #ffffff;
+      --ink: #2c2c2c;
+      --cell-border: #cfcfcf;
+      --accent: #5a5a5a;
+      --gray-1: #d9d9d9;
+      --gray-2: #9a9a9a;
+      --gray-3: #3a3a3a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--panel);
+      font-family: "Noto Sans", "Arial", "Helvetica", sans-serif;
+      color: var(--ink);
+      display: flex;
+      justify-content: center;
+      padding: 32px 18px;
+    }
+
+    .page {
+      width: min(1280px, 100%);
+      background: var(--panel);
+      border: none;
+      box-shadow: none;
+      padding: 20px 22px 24px;
+      border-radius: 0;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .title-input {
+      flex: 1;
+      min-width: 260px;
+      padding: 8px 4px 4px;
+      border: none;
+      border-bottom: 1px solid #c0c0c0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+      font-size: 20px;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 16px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .section {
+      background: var(--panel);
+      border: 1px solid #e6e6e6;
+      border-radius: 0;
+      padding: 12px 12px 10px;
+      min-height: 240px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 0.2px;
+      font-weight: 600;
+    }
+
+    button {
+      cursor: pointer;
+      background: #f0f0f0;
+      border: 1px solid #c8c8c8;
+      color: var(--ink);
+      padding: 6px 10px;
+      border-radius: 0;
+      font-family: inherit;
+      font-size: 13px;
+      transition: background 0.1s ease, border-color 0.1s ease;
+    }
+
+    button:hover {
+      background: #e6e6e6;
+      border-color: #b5b5b5;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 60px repeat(6, 28px);
+      gap: 4px;
+      align-items: center;
+    }
+
+    .hour-label {
+      text-align: right;
+      padding-right: 6px;
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+
+    .cell {
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--cell-border);
+      background: #ffffff;
+      cursor: pointer;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+      transition: background 0.15s ease;
+    }
+
+    .cell.state-1 { background: var(--gray-1); }
+    .cell.state-2 { background: var(--gray-2); }
+    .cell.state-3 { background: var(--gray-3); }
+
+    .field {
+      width: 100%;
+      min-height: 140px;
+      resize: vertical;
+      padding: 10px;
+      border: 1px solid var(--cell-border);
+      background: #fafafa;
+      border-radius: 0;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      line-height: 1.4;
+      flex: 1;
+    }
+
+    .note {
+      font-size: 12px;
+      color: #777;
+      margin-top: 6px;
+    }
+
+    .links-list {
+      margin-top: 8px;
+      display: grid;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .links-list a {
+      color: #1f1f1f;
+      text-decoration: none;
+      font-weight: 600;
+      word-break: break-word;
+    }
+
+    .links-list a:hover {
+      text-decoration: underline;
+    }
+
+    .section-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    @media (max-width: 1100px) {
+      .layout {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <input id="titleInput" class="title-input" type="text" aria-label="Planner title">
+    </div>
+
+    <div class="layout">
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title">Intensity</h2>
+        </div>
+        <div id="grid" class="grid" aria-label="Day intensity grid"></div>
+        <div class="section-footer">
+          <button id="resetGridBtn" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title">Todo</h2>
+        </div>
+        <textarea id="todoField" class="field" rows="12" spellcheck="false" placeholder="Write tasks..."></textarea>
+        <div class="note">Up to 30 lines are kept.</div>
+        <div class="section-footer">
+          <button id="resetTodoBtn" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title">Notes</h2>
+        </div>
+        <textarea id="notesField" class="field" rows="12" spellcheck="false" placeholder="Notes..."></textarea>
+        <div class="note">Up to 30 lines are kept.</div>
+        <div class="section-footer">
+          <button id="resetNotesBtn" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-header">
+          <h2 class="section-title">Links</h2>
+        </div>
+        <textarea id="linksField" class="field" rows="12" spellcheck="false" placeholder="One link per line..."></textarea>
+        <div class="note">Links turn into bookmarks below.</div>
+        <div id="linksList" class="links-list" aria-live="polite"></div>
+        <div class="section-footer">
+          <button id="resetLinksBtn" type="button">Reset</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const gridElement = document.getElementById('grid');
+      const titleInput = document.getElementById('titleInput');
+      const todoField = document.getElementById('todoField');
+      const notesField = document.getElementById('notesField');
+      const linksField = document.getElementById('linksField');
+      const linksList = document.getElementById('linksList');
+
+      const GRID_KEY = 'planner-grid';
+      const TITLE_KEY = 'planner-title';
+      const TODO_KEY = 'planner-todo';
+      const NOTES_KEY = 'planner-notes';
+      const LINKS_KEY = 'planner-links';
+
+      // Safe storage wrapper: avoids crashes if localStorage is blocked.
+      const memoryStore = {};
+      const safeStorage = {
+        getItem(key) {
+          try { return localStorage.getItem(key); } catch (e) { return memoryStore[key] ?? null; }
+        },
+        setItem(key, value) {
+          try { localStorage.setItem(key, value); } catch (e) { memoryStore[key] = value; }
+        }
+      };
+
+      let gridState = loadGrid();
+
+      function formatTodayTitle() {
+        const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        const now = new Date();
+        const day = String(now.getDate()).padStart(2, '0');
+        const month = String(now.getMonth() + 1).padStart(2, '0');
+        const year = now.getFullYear();
+        return `${dayNames[now.getDay()]}, ${day}.${month}.${year}`;
+      }
+
+      function loadGrid() {
+        const saved = safeStorage.getItem(GRID_KEY);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length === 144) {
+              return parsed.map(n => Number(n) || 0);
+            }
+          } catch (e) { /* ignore */ }
+        }
+        return new Array(24 * 6).fill(0);
+      }
+
+      function saveGrid() {
+        safeStorage.setItem(GRID_KEY, JSON.stringify(gridState));
+      }
+
+      function renderGrid() {
+        gridElement.innerHTML = '';
+        for (let hour = 0; hour < 24; hour++) {
+          const label = document.createElement('div');
+          label.className = 'hour-label';
+          label.textContent = `${String(hour).padStart(2, '0')}:00`;
+          gridElement.appendChild(label);
+
+          for (let slot = 0; slot < 6; slot++) {
+            const idx = hour * 6 + slot;
+            const cell = document.createElement('div');
+            cell.className = `cell state-${gridState[idx] || 0}`;
+            cell.dataset.index = idx;
+            cell.title = `${String(hour).padStart(2, '0')}:${String(slot * 10).padStart(2, '0')}`;
+            cell.addEventListener('click', () => {
+              gridState[idx] = ((gridState[idx] || 0) + 1) % 4;
+              cell.className = `cell state-${gridState[idx]}`;
+              saveGrid();
+            });
+            gridElement.appendChild(cell);
+          }
+        }
+      }
+
+      function loadText(field, key, fallback = '') {
+        const saved = safeStorage.getItem(key);
+        field.value = saved !== null ? saved : fallback;
+      }
+
+      function saveText(field, key) {
+        safeStorage.setItem(key, field.value);
+      }
+
+      function enforceLineLimit(field, limit) {
+        const lines = field.value.split(/\r?\n/);
+        if (lines.length > limit) {
+          field.value = lines.slice(0, limit).join('\n');
+        }
+      }
+
+      function ensureLink(url) {
+        const trimmed = url.trim();
+        if (!trimmed) return '';
+        if (/^(https?:)?\/\//i.test(trimmed)) return trimmed;
+        return 'https://' + trimmed;
+      }
+
+      function renderLinks() {
+        linksList.innerHTML = '';
+        const lines = linksField.value.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        lines.forEach(line => {
+          const link = ensureLink(line);
+          const anchor = document.createElement('a');
+          anchor.href = link;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.textContent = line || link;
+          const wrapper = document.createElement('div');
+          wrapper.className = 'link-item';
+          wrapper.appendChild(anchor);
+          linksList.appendChild(wrapper);
+        });
+      }
+
+      function setupTextArea(field, key, limit, onChange = () => {}) {
+        loadText(field, key);
+        enforceLineLimit(field, limit);
+        field.addEventListener('input', () => {
+          enforceLineLimit(field, limit);
+          saveText(field, key);
+          onChange();
+        });
+      }
+
+      function setupTitle() {
+        const savedTitle = safeStorage.getItem(TITLE_KEY);
+        const defaultTitle = formatTodayTitle();
+        titleInput.value = savedTitle || defaultTitle;
+        document.title = titleInput.value;
+        titleInput.addEventListener('input', () => {
+          saveText(titleInput, TITLE_KEY);
+          document.title = titleInput.value || defaultTitle;
+        });
+      }
+
+      document.getElementById('resetGridBtn').addEventListener('click', () => {
+        gridState = new Array(24 * 6).fill(0);
+        saveGrid();
+        renderGrid();
+      });
+
+      document.getElementById('resetTodoBtn').addEventListener('click', () => {
+        todoField.value = '';
+        saveText(todoField, TODO_KEY);
+      });
+
+      document.getElementById('resetNotesBtn').addEventListener('click', () => {
+        notesField.value = '';
+        saveText(notesField, NOTES_KEY);
+      });
+
+      document.getElementById('resetLinksBtn').addEventListener('click', () => {
+        linksField.value = '';
+        saveText(linksField, LINKS_KEY);
+        renderLinks();
+      });
+
+      // Initialize all pieces
+      renderGrid();
+      setupTitle();
+      setupTextArea(todoField, TODO_KEY, 30);
+      setupTextArea(notesField, NOTES_KEY, 30);
+      setupTextArea(linksField, LINKS_KEY, 30, renderLinks);
+      renderLinks();
+    })();
+  </script>
+</body>
+</html>
